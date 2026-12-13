@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { StudentDashboard } from '@/pages/student/StudentDashboard';
+import { MyProfilePage } from '@/pages/student/MyProfilePage';
 import { ComingSoonPage } from '@/pages/common/ComingSoonPage';
 
 /**
@@ -15,7 +16,7 @@ export default function App() {
 
       <Route path="/student" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
-        <Route path="profile" element={<ComingSoonPage title="My Profile" description="Edit academic details, skills and documents." />} />
+        <Route path="profile" element={<MyProfilePage />} />
         <Route path="companies" element={<ComingSoonPage title="Companies" description="Browse companies visiting campus." />} />
         <Route path="jobs" element={<ComingSoonPage title="Job Opportunities" description="All roles, with eligibility status for each." />} />
         <Route path="drives" element={<ComingSoonPage title="Placement Drives" description="Schedule and registration for campus drives." />} />
