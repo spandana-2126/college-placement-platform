@@ -8,6 +8,8 @@ import { CompanyDetailsPage } from '@/pages/student/CompanyDetailsPage';
 import { JobOpportunitiesPage } from '@/pages/student/JobOpportunitiesPage';
 import { JobDetailsPage } from '@/pages/student/JobDetailsPage';
 import { PlacementDetailsPage } from '@/pages/student/PlacementDetailsPage';
+import { PlacementDrivesPage } from '@/pages/student/PlacementDrivesPage';
+import { PlacementDriveDetailsPage } from '@/pages/student/PlacementDriveDetailsPage';
 import { ComingSoonPage } from '@/pages/common/ComingSoonPage';
 
 /**
@@ -27,7 +29,8 @@ export default function App() {
         <Route path="jobs" element={<JobOpportunitiesPage />} />
         <Route path="jobs/:jobId" element={<JobDetailsPage />} />
         <Route path="placement-details" element={<PlacementDetailsPage />} />
-        <Route path="drives" element={<ComingSoonPage title="Placement Drives" description="Schedule and registration for campus drives." />} />
+        <Route path="drives" element={<PlacementDrivesPage />} />
+        <Route path="drives/:driveId" element={<PlacementDriveDetailsPage />} />
         <Route path="applications" element={<ComingSoonPage title="Applications" description="Track every application end to end." />} />
         <Route path="analytics" element={<ComingSoonPage title="Analytics" description="Placement reports and trends." />} />
       </Route>

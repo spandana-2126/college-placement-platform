@@ -1,3 +1,4 @@
+import type { DriveEligibilityCriteria } from '@/types/drives';
 import type {
   EligibilityCriterionCheck,
   EligibilityResult,
@@ -42,10 +43,13 @@ function studentHasSkill(studentSkillTokens: Set<string>, targetSkill: string): 
 }
 
 /**
- * Rule-based academic eligibility checker.
- * Reads strictly from the saved My Profile data and never assumes missing info means eligible.
+ * Shared academic criteria evaluator used by both Job Opportunities and Placement Drives.
+ * Reads strictly from saved My Profile data and never assumes missing info means eligible.
  */
-export function evaluateEligibility(profile: StudentFullProfile, job: JobOpportunityDetail): EligibilityResult {
+export function evaluateAcademicCriteria(
+  profile: StudentFullProfile,
+  criteria: DriveEligibilityCriteria,
+): EligibilityResult {
   const { academic } = profile;
   const missingFields: string[] = [];
 
@@ -56,78 +60,92 @@ export function evaluateEligibility(profile: StudentFullProfile, job: JobOpportu
   if (academic.historyOfBacklogs !== 'No' && academic.historyOfBacklogs !== 'Yes') {
     missingFields.push('History of Backlogs');
   }
+  if (criteria.minTenthPercentage !== undefined && (!Number.isFinite(academic.tenthPercentage) || academic.tenthPercentage <= 0)) {
+    missingFields.push('10th Percentage');
+  }
+  if (
+    criteria.minIntermediatePercentage !== undefined &&
+    (!Number.isFinite(academic.intermediatePercentage) || academic.intermediatePercentage <= 0)
+  ) {
+    missingFields.push('Intermediate / Diploma Percentage');
+  }
 
   if (missingFields.length > 0) {
+    const partialChecks: EligibilityCriterionCheck[] = [
+      {
+        label: 'Minimum CGPA',
+        required: `${criteria.minCgpa.toFixed(1)}+`,
+        actual: academic.cgpa > 0 ? academic.cgpa.toFixed(2) : 'Missing',
+        passed: academic.cgpa > 0 ? academic.cgpa >= criteria.minCgpa : null,
+      },
+      {
+        label: 'Eligible Branch',
+        required: criteria.eligibleBranches.join(', '),
+        actual: academic.branch || 'Missing',
+        passed: academic.branch ? criteria.eligibleBranches.includes(academic.branch) : null,
+      },
+      {
+        label: 'Graduation Year',
+        required: criteria.eligibleGraduationYears.join(', '),
+        actual: academic.graduationYear > 0 ? String(academic.graduationYear) : 'Missing',
+        passed: academic.graduationYear > 0 ? criteria.eligibleGraduationYears.includes(academic.graduationYear) : null,
+      },
+      {
+        label: 'Active Backlogs',
+        required: `<= ${criteria.maxActiveBacklogs}`,
+        actual:
+          Number.isInteger(academic.activeBacklogs) && academic.activeBacklogs >= 0
+            ? String(academic.activeBacklogs)
+            : 'Missing',
+        passed:
+          Number.isInteger(academic.activeBacklogs) && academic.activeBacklogs >= 0
+            ? academic.activeBacklogs <= criteria.maxActiveBacklogs
+            : null,
+      },
+    ];
+
     return {
       status: 'Incomplete Profile',
       reasons: [],
       missingFields,
-      checks: [
-        {
-          label: 'Minimum CGPA',
-          required: `${job.minCgpa.toFixed(1)}+`,
-          actual: academic.cgpa > 0 ? academic.cgpa.toFixed(2) : 'Missing',
-          passed: academic.cgpa > 0 ? academic.cgpa >= job.minCgpa : null,
-        },
-        {
-          label: 'Eligible Branch',
-          required: job.eligibleBranches.join(', '),
-          actual: academic.branch || 'Missing',
-          passed: academic.branch ? job.eligibleBranches.includes(academic.branch) : null,
-        },
-        {
-          label: 'Graduation Year',
-          required: job.eligibleGraduationYears.join(', '),
-          actual: academic.graduationYear > 0 ? String(academic.graduationYear) : 'Missing',
-          passed: academic.graduationYear > 0 ? job.eligibleGraduationYears.includes(academic.graduationYear) : null,
-        },
-        {
-          label: 'Active Backlogs',
-          required: `<= ${job.maxActiveBacklogs}`,
-          actual: Number.isInteger(academic.activeBacklogs) && academic.activeBacklogs >= 0 ? String(academic.activeBacklogs) : 'Missing',
-          passed:
-            Number.isInteger(academic.activeBacklogs) && academic.activeBacklogs >= 0
-              ? academic.activeBacklogs <= job.maxActiveBacklogs
-              : null,
-        },
-      ],
+      checks: partialChecks,
     };
   }
 
-  const cgpaPassed = academic.cgpa >= job.minCgpa;
-  const branchPassed = job.eligibleBranches.includes(academic.branch);
-  const gradYearPassed = job.eligibleGraduationYears.includes(academic.graduationYear);
-  const activeBacklogsPassed = academic.activeBacklogs <= job.maxActiveBacklogs;
-  const historyPassed = job.allowBacklogHistory || academic.historyOfBacklogs === 'No';
+  const cgpaPassed = academic.cgpa >= criteria.minCgpa;
+  const branchPassed = criteria.eligibleBranches.includes(academic.branch);
+  const gradYearPassed = criteria.eligibleGraduationYears.includes(academic.graduationYear);
+  const activeBacklogsPassed = academic.activeBacklogs <= criteria.maxActiveBacklogs;
+  const historyPassed = criteria.allowBacklogHistory || academic.historyOfBacklogs === 'No';
 
   const checks: EligibilityCriterionCheck[] = [
     {
       label: 'Minimum CGPA',
-      required: `${job.minCgpa.toFixed(1)} or higher`,
+      required: `${criteria.minCgpa.toFixed(1)} or higher`,
       actual: academic.cgpa.toFixed(2),
       passed: cgpaPassed,
     },
     {
       label: 'Department / Branch',
-      required: job.eligibleBranches.join(', '),
+      required: criteria.eligibleBranches.join(', '),
       actual: academic.branch,
       passed: branchPassed,
     },
     {
       label: 'Graduation Year',
-      required: job.eligibleGraduationYears.join(', '),
+      required: criteria.eligibleGraduationYears.join(', '),
       actual: String(academic.graduationYear),
       passed: gradYearPassed,
     },
     {
       label: 'Active Backlogs',
-      required: job.maxActiveBacklogs === 0 ? '0 active backlogs' : `Up to ${job.maxActiveBacklogs}`,
+      required: criteria.maxActiveBacklogs === 0 ? '0 active backlogs' : `Up to ${criteria.maxActiveBacklogs}`,
       actual: String(academic.activeBacklogs),
       passed: activeBacklogsPassed,
     },
     {
       label: 'Backlog History',
-      required: job.allowBacklogHistory ? 'Allowed' : 'No prior backlogs',
+      required: criteria.allowBacklogHistory ? 'Allowed' : 'No prior backlogs',
       actual: academic.historyOfBacklogs === 'No' ? 'No backlog history' : 'Has backlog history',
       passed: historyPassed,
     },
@@ -135,23 +153,51 @@ export function evaluateEligibility(profile: StudentFullProfile, job: JobOpportu
 
   const reasons: string[] = [];
   if (!cgpaPassed) {
-    reasons.push(`Requires minimum ${job.minCgpa.toFixed(1)} CGPA (your saved CGPA is ${academic.cgpa.toFixed(2)}).`);
+    reasons.push(`Requires minimum ${criteria.minCgpa.toFixed(1)} CGPA (your saved CGPA is ${academic.cgpa.toFixed(2)}).`);
   }
   if (!branchPassed) {
-    reasons.push(`Open only to ${job.eligibleBranches.join(', ')} (your branch is ${academic.branch}).`);
+    reasons.push(`Open only to ${criteria.eligibleBranches.join(', ')} (your branch is ${academic.branch}).`);
   }
   if (!gradYearPassed) {
     reasons.push(
-      `Open for graduating batch ${job.eligibleGraduationYears.join(', ')} (your graduation year is ${academic.graduationYear}).`,
+      `Open for graduating batch ${criteria.eligibleGraduationYears.join(', ')} (your graduation year is ${academic.graduationYear}).`,
     );
   }
   if (!activeBacklogsPassed) {
     reasons.push(
-      `Allows at most ${job.maxActiveBacklogs} active ${job.maxActiveBacklogs === 1 ? 'backlog' : 'backlogs'} (you have ${academic.activeBacklogs}).`,
+      `Allows at most ${criteria.maxActiveBacklogs} active ${criteria.maxActiveBacklogs === 1 ? 'backlog' : 'backlogs'} (you have ${academic.activeBacklogs}).`,
     );
   }
   if (!historyPassed) {
     reasons.push('Requires zero history of backlogs.');
+  }
+
+  if (criteria.minTenthPercentage !== undefined) {
+    const tenthPassed = academic.tenthPercentage >= criteria.minTenthPercentage;
+    checks.push({
+      label: '10th Percentage',
+      required: `${criteria.minTenthPercentage}% or higher`,
+      actual: `${academic.tenthPercentage}%`,
+      passed: tenthPassed,
+    });
+    if (!tenthPassed) {
+      reasons.push(`Requires minimum ${criteria.minTenthPercentage}% in 10th (your score is ${academic.tenthPercentage}%).`);
+    }
+  }
+
+  if (criteria.minIntermediatePercentage !== undefined) {
+    const interPassed = academic.intermediatePercentage >= criteria.minIntermediatePercentage;
+    checks.push({
+      label: 'Intermediate / Diploma %',
+      required: `${criteria.minIntermediatePercentage}% or higher`,
+      actual: `${academic.intermediatePercentage}%`,
+      passed: interPassed,
+    });
+    if (!interPassed) {
+      reasons.push(
+        `Requires minimum ${criteria.minIntermediatePercentage}% in Intermediate / Diploma (your score is ${academic.intermediatePercentage}%).`,
+      );
+    }
   }
 
   return {
@@ -160,6 +206,20 @@ export function evaluateEligibility(profile: StudentFullProfile, job: JobOpportu
     missingFields: [],
     checks,
   };
+}
+
+export function evaluateEligibility(profile: StudentFullProfile, job: JobOpportunityDetail): EligibilityResult {
+  return evaluateAcademicCriteria(profile, {
+    minCgpa: job.minCgpa,
+    eligibleBranches: job.eligibleBranches,
+    eligibleGraduationYears: job.eligibleGraduationYears,
+    maxActiveBacklogs: job.maxActiveBacklogs,
+    allowBacklogHistory: job.allowBacklogHistory,
+  });
+}
+
+export function evaluateDriveEligibility(profile: StudentFullProfile, criteria: DriveEligibilityCriteria): EligibilityResult {
+  return evaluateAcademicCriteria(profile, criteria);
 }
 
 /**
