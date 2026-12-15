@@ -3,6 +3,11 @@ import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { LandingPage } from '@/pages/landing/LandingPage';
 import { StudentDashboard } from '@/pages/student/StudentDashboard';
 import { MyProfilePage } from '@/pages/student/MyProfilePage';
+import { CompaniesPage } from '@/pages/student/CompaniesPage';
+import { CompanyDetailsPage } from '@/pages/student/CompanyDetailsPage';
+import { JobOpportunitiesPage } from '@/pages/student/JobOpportunitiesPage';
+import { JobDetailsPage } from '@/pages/student/JobDetailsPage';
+import { PlacementDetailsPage } from '@/pages/student/PlacementDetailsPage';
 import { ComingSoonPage } from '@/pages/common/ComingSoonPage';
 
 /**
@@ -17,8 +22,11 @@ export default function App() {
       <Route path="/student" element={<DashboardLayout />}>
         <Route index element={<StudentDashboard />} />
         <Route path="profile" element={<MyProfilePage />} />
-        <Route path="companies" element={<ComingSoonPage title="Companies" description="Browse companies visiting campus." />} />
-        <Route path="jobs" element={<ComingSoonPage title="Job Opportunities" description="All roles, with eligibility status for each." />} />
+        <Route path="companies" element={<CompaniesPage />} />
+        <Route path="companies/:companyId" element={<CompanyDetailsPage />} />
+        <Route path="jobs" element={<JobOpportunitiesPage />} />
+        <Route path="jobs/:jobId" element={<JobDetailsPage />} />
+        <Route path="placement-details" element={<PlacementDetailsPage />} />
         <Route path="drives" element={<ComingSoonPage title="Placement Drives" description="Schedule and registration for campus drives." />} />
         <Route path="applications" element={<ComingSoonPage title="Applications" description="Track every application end to end." />} />
         <Route path="analytics" element={<ComingSoonPage title="Analytics" description="Placement reports and trends." />} />

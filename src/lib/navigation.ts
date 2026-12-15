@@ -4,6 +4,7 @@ import {
   Building2,
   CalendarDays,
   ClipboardList,
+  FileCheck2,
   LayoutDashboard,
   UserCircle,
 } from 'lucide-react';
@@ -15,6 +16,7 @@ export const studentNav: NavItem[] = [
   { label: 'My Profile', to: '/student/profile', icon: UserCircle },
   { label: 'Companies', to: '/student/companies', icon: Building2 },
   { label: 'Job Opportunities', to: '/student/jobs', icon: Briefcase },
+  { label: 'Placement Details', to: '/student/placement-details', icon: FileCheck2 },
   { label: 'Placement Drives', to: '/student/drives', icon: CalendarDays },
   { label: 'Applications', to: '/student/applications', icon: ClipboardList },
   { label: 'Analytics', to: '/student/analytics', icon: BarChart3 },
