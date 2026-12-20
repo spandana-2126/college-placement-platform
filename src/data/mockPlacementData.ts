@@ -388,6 +388,41 @@ export const initialDemoApplications: StudentApplication[] = [
     status: 'Shortlisted',
     isDemoData: true,
     notes: 'Resume and eligibility verified for assessment shortlist (demonstration record).',
+    timelineState: {
+      completedStageIds: ['applied', 'under_review', 'shortlisted'],
+      currentStageId: 'assessment',
+      stageDetails: {
+        applied: { timestamp: '2026-12-02T14:20:00.000Z', remarks: 'Application and PlaceIQ resume submitted.' },
+        under_review: { timestamp: '2026-12-04T11:00:00.000Z', remarks: 'Academic CGPA and branch verified by placement cell.' },
+        shortlisted: { timestamp: '2026-12-07T16:40:00.000Z', remarks: 'Shortlisted for AWS Cloud Support online assessment.' },
+        assessment: { remarks: 'Online Linux, Networking & Python assessment invite sent.' },
+      },
+    },
+  },
+  {
+    id: 'app_demo_4',
+    studentId: 'stu_2208',
+    companyId: 'comp_oracle',
+    jobId: 'job_oracle_dba_intern',
+    appliedAt: '2026-11-05T10:10:00.000Z',
+    status: 'Rejected',
+    isDemoData: true,
+    notes: 'Did not advance past SQL & Database Assessment round (demonstration record).',
+    timelineState: {
+      completedStageIds: ['applied', 'under_review', 'shortlisted'],
+      rejectedStageId: 'assessment',
+      rejectedAt: '2026-11-19T17:30:00.000Z',
+      rejectionReason: 'Did not meet the cutoff score in the SQL Query Optimization section.',
+      stageDetails: {
+        applied: { timestamp: '2026-11-05T10:10:00.000Z', remarks: 'Application submitted before cycle deadline.' },
+        under_review: { timestamp: '2026-11-08T09:15:00.000Z', remarks: 'Eligibility criteria passed.' },
+        shortlisted: { timestamp: '2026-11-11T14:00:00.000Z', remarks: 'Shortlisted for Oracle SQL & DBMS Online Assessment.' },
+        assessment: {
+          timestamp: '2026-11-19T17:30:00.000Z',
+          remarks: 'Did not meet the cutoff score in the SQL Query Optimization section.',
+        },
+      },
+    },
   },
 ];
 

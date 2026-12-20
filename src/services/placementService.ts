@@ -6,11 +6,13 @@ import {
   initialDemoOffers,
 } from '@/data/mockPlacementData';
 import { createId, loadStudentProfile } from '@/services/profileService';
+import type { ApplicationTimelineState } from '@/types/applications';
 import type {
   CompanyDirectoryItem,
   JobOpportunityDetail,
   OfferStatus,
   StudentApplication,
+  StudentApplicationStatus,
   StudentInterview,
   StudentOffer,
 } from '@/types/placement';
@@ -76,6 +78,54 @@ export function getApplicationForJob(jobId: string, studentId?: string): Student
   return apps.find((a) => a.studentId === activeStudentId && a.jobId === jobId && a.status !== 'Withdrawn');
 }
 
+export function getStudentApplicationById(applicationId: string, studentId?: string): StudentApplication | undefined {
+  const activeStudentId = studentId ?? loadStudentProfile().id;
+  const apps = loadStudentApplications(activeStudentId);
+  return apps.find((a) => a.studentId === activeStudentId && a.id === applicationId);
+}
+
+/**
+ * Administrative update hook reserved for future TPO/Admin module integration.
+ * Allows updating current stage, completed/skipped stages, remarks, and final outcome.
+ */
+export function updateApplicationProgressByTpo(
+  applicationId: string,
+  update: {
+    status: StudentApplicationStatus;
+    timelineState: ApplicationTimelineState;
+    notes?: string;
+  },
+): StudentApplication | undefined {
+  let allApps: StudentApplication[] = [];
+  try {
+    const raw = localStorage.getItem(APPLICATIONS_STORAGE_KEY);
+    const parsed = raw ? (JSON.parse(raw) as unknown) : initialDemoApplications;
+    allApps = Array.isArray(parsed) ? (parsed as StudentApplication[]) : [...initialDemoApplications];
+  } catch {
+    allApps = [...initialDemoApplications];
+  }
+
+  let updatedRecord: StudentApplication | undefined;
+  const nextAll = allApps.map((app) => {
+    if (app.id !== applicationId) return app;
+    updatedRecord = {
+      ...app,
+      status: update.status,
+      notes: update.notes ?? app.notes,
+      timelineState: {
+        ...(app.timelineState ?? {}),
+        ...update.timelineState,
+      },
+    };
+    return updatedRecord;
+  });
+
+  if (updatedRecord) {
+    saveAllApplications(nextAll);
+  }
+  return updatedRecord;
+}
+
 export interface SubmitApplicationOutcome {
   ok: boolean;
   application?: StudentApplication;
@@ -113,15 +163,25 @@ export function submitJobApplication(jobId: string): SubmitApplicationOutcome {
     return { ok: false, error: 'You have already applied for this opportunity.' };
   }
 
+  const appliedAt = new Date().toISOString();
   const newApplication: StudentApplication = {
     id: createId('app'),
     studentId: profile.id,
     companyId: job.companyId,
     jobId: job.id,
-    appliedAt: new Date().toISOString(),
+    appliedAt,
     status: 'Applied',
     isDemoData: false,
     notes: 'Submitted via PlaceIQ Student Portal (stored locally in browser for frontend preview).',
+    timelineState: {
+      completedStageIds: ['applied'],
+      stageDetails: {
+        applied: {
+          timestamp: appliedAt,
+          remarks: 'Application and saved student profile submitted.',
+        },
+      },
+    },
   };
 
   saveAllApplications([newApplication, ...existing]);

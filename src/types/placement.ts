@@ -1,4 +1,5 @@
 import type { Branch } from './index';
+import type { ApplicationTimelineState } from './applications';
 
 export type JobWorkMode = 'On-site' | 'Hybrid' | 'Remote';
 export type JobType = 'Internship' | 'Full-time';
@@ -93,6 +94,7 @@ export interface StudentApplication {
   status: StudentApplicationStatus;
   isDemoData: boolean;
   notes?: string;
+  timelineState?: ApplicationTimelineState;
 }
 
 export type InterviewRound =
